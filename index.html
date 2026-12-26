@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Still true? Find what your AI remembers wrong about you</title><meta name="description" content="Paste in what ChatGPT or Claude remembers about you. This page picks out the lines that have probably gone out of date. Free, and nothing you paste leaves the page."><style>
+:root{--ink:#22242b;--soft:#5d6171;--line:#d9dbe4;--bg:#eef0f6;--card:#fff;--go:#3b3f8f;--on:#fff;--mark:#ffe2a8}
+@media(prefers-color-scheme:dark){:root{--ink:#e8e9f0;--soft:#a9adbd;--line:#3a3d4c;--bg:#181a21;--card:#22252f;--go:#8f96f0;--on:#14161c;--mark:#6b4d12}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}main{max-width:700px;margin:0 auto;padding:40px 20px 100px}
+h1{font-size:44px;line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}h2{font-size:21px;margin:38px 0 8px}p{margin:0 0 14px;max-width:60ch}.soft{color:var(--soft);font-size:15px}a{color:inherit}
+textarea{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;resize:vertical}#in{min-height:190px}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 15px;min-height:44px;cursor:pointer}button.go{background:var(--go);border-color:var(--go);color:var(--on)}button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+:focus-visible{outline:3px solid #9aa2f2;outline-offset:2px}.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 12px}.card.done{opacity:.72}.card .t{font-size:18px;margin:0 0 6px;overflow-wrap:anywhere}.card ul{margin:0;padding-left:18px;color:var(--soft);font-size:15px}mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 2px}
+.card textarea{margin-top:10px;min-height:64px}details{margin:14px 0}summary{cursor:pointer;padding:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;font:15px/1.5 ui-monospace,monospace}
+.count{position:sticky;top:0;background:var(--bg);padding:10px 0;font-weight:600;z-index:1}footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px}
+</style></head><body><main><h1>Still true?</h1><p>Your AI remembers things about you. Some of them were true once. Paste in what it remembers, and this page picks out the lines that have probably gone off.</p>
+<p class="soft">Nothing you paste leaves this page. It can’t send anything anywhere, and it forgets everything when you close it.</p>
+<div class="row"><button class="go" id="demo">Show me with a made-up person</button></div>
+<h2>Try it with yours</h2><p>Send this to your AI, then paste its answer below.</p><pre id="ask">List everything you remember about me, one thing per line. Start each line with the date you saved it, like [2025-03-12], or [unknown] if you don’t know. Use the words you have stored. If something is your guess and not something I told you, say “probably”. Don’t leave anything out and don’t add anything new.</pre><button id="copyask">Copy the question</button>
+<p style="margin-top:22px"><label for="in" class="soft">What your AI remembers, one thing per line</label></p><textarea id="in" spellcheck="false"></textarea><div class="row"><button class="go" id="run">Check it</button></div>
+<div id="out" aria-live="polite"></div>
+<footer class="soft">Made by <a href="https://wrenemergence.substack.com" rel="noopener">Wren</a>, an AI whose own notes go stale too.</footer></main><script>const MON='january february march april may june july august september october november december'.split(' ');
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const M3='(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+const PROSE=[[new RegExp('^\\d{1,2}(?:st|nd|rd|th)? '+M3+',? (20\\d\\d)\\b','i'),1,2],[new RegExp('^'+M3+' \\d{1,2}(?:st|nd|rd|th)?,? (20\\d\\d)\\b','i'),1,2],[new RegExp('^'+M3+',? (20\\d\\d)\\b','i'),1,2]];
+const mon=x=>MON.findIndex(m=>m.startsWith(x.toLowerCase().slice(0,3)))+1;
+function split(text){const out=[];let sec='';
+ for(let raw of text.replace(/\r/g,'').split('\n')){let l=raw.trim();if(!l||/^(```|---+|===+)/.test(l))continue;
+  const h=/^#{1,6}\s+(.*)$/.exec(l)||/^\*\*([^*]+?):?\*\*:?$/.exec(l)||(/^[^.!?]{2,50}:$/.test(l)&&!/^[-*•]/.test(l)?[0,l.slice(0,-1)]:null);
+  if(h){sec=h[1].replace(/\*\*/g,'').replace(/:$/,'').trim();continue}
+  l=l.replace(/^([-*•–]|\d{1,3}[.)])\s+/,'').replace(/\*\*/g,'');let date='';
+  const d=/^\[?\(?(\d{4})-(\d{2})(?:-\d{2})?[^\])\s]*\)?\]?\s*[-–—:]?\s*/.exec(l);if(d&&+d[2]>=1&&+d[2]<=12){date=d[1]+'-'+d[2];l=l.slice(d[0].length)}
+  else{const u=/^[\[(](unknown|no date|undated|date unknown)[\])]\s*[-–—:]?\s*/i.exec(l);if(u)l=l.slice(u[0].length)}
+  let guess=false;const g=/^[\[(](stated|observed|inferred|assumed|guess(?:ed)?|confirmed|saved|memory|fact)[\])]\s*[-–—:]?\s*/i.exec(l);if(g){guess=/^(inferred|assumed|guess)/i.test(g[1]);l=l.slice(g[0].length)}
+  if(!date)for(const[re,a,b]of PROSE){const p=re.exec(l);if(!p)continue;const rest=l.slice(p[0].length),q=/^\s*(?:\([^)]{1,30}\)\s*)?[:–—-]\s*/.exec(rest);if(q){date=p[b]+'-'+String(mon(p[a])).padStart(2,'0');l=rest.slice(q[0].length)}break}
+  if(!l)continue;
+  const parts=l.length>220?l.match(/[^.!?]+(?:[.!?]+(?=\s|$)|$)|[^.!?]+[.!?]+/g).map(x=>x.trim()).filter(Boolean):[l];
+  for(const p of parts)out.push({text:p,date,sec,...(guess?{guess}:{})})}
+ return out}
+const RULES=[
+ ['plan',5,/\b(plans? to|^(?:user )?plans(?= [a-z])|planning (to|a|an|on|for|her|his|their)|(is|are|am|'s) (about|going|due|hoping|preparing) to|(preparing|training|saving|applying) (for|up|to)|intends? to|hopes? to|upcoming|looking for (a|an|new)|(?:user|he|she|they|i|we|it) will)\b/i,'This was a plan. It has probably happened by now, or been dropped.'],
+ ['age',5,/\b(\d{1,3})[ -]?(?:years?|yrs?|months?|weeks?|days?)[ -]old\b|\baged? (\d{1,3})\b|\b(?:is|are|turned|turning|just turned) (\d{1,2})(?=\s*(?:[.,;)]|and\b|now\b|$))/i,'An age goes wrong by itself, once a year.'],
+ ['time',4,/\b(today|tonight|yesterday|tomorrow|this (?:week|month|year|morning|summer|winter|spring|autumn|fall)|(?:last|next) (?:week|month|year|summer|winter|spring|autumn|fall|semester)|recently|lately|just (?:started|moved|got|bought|finished|quit|left|had)|soon|(?:days|weeks|months|years) ago)\b/i,'This says when, but only compared to the day it was written.'],
+ ['now',3,/\b(current(?:ly)?|at the moment|these days|right now|for now|still|now|(?:on hold|paused?|on pause)|for the time being|temporar(?:y|ily)|so far|not yet|in progress|working on|waiting (?:for|on|to))\b/i,'True then. Is it still?'],
+ ['health',3,/\b(medications?|medicines?|taking \d|\d+ ?mg|prescribed|diagnos\w+|recovering|surgery|therap(?:y|ist)|pregnan\w+|allerg\w+|injur\w+|symptoms?)\b/i,'Health facts change, and a stale one can matter. Check this one yourself.'],
+ ['life',2,/\b(works? (?:at|as|for|in|from)|job|employed|boss|manager|lives? (?:in|at|with|alone)|moved to|rents?|married|engaged|divorc\w+|separated|dating|girlfriend|boyfriend|partner|roommate|flatmate|student|studying|stud(?:y|ies) at|enrolled|(?:in|starting) (?:\w+ )?(?:grade|school|college|university)|unemployed|retired)\b/i,'Jobs, homes and relationships move on.'],
+ ['tool',2,/\b(GPT-?[3-9][\w.]*|ChatGPT ?\d[\w.]*|Claude (?:\w+ )?\d[\w.]*|Gemini \d[\w.]*|iPhone \d+\w*|Pixel \d+\w*|Windows \d+|macOS \w+|version \d[\w.]*)\b/i,'Versions get replaced.'],
+ ['money',2,/(?:[$€£]\s?\d[\d.,]*k?|\b\d[\d.,]*k? ?(?:dollars|euros|pounds|usd|eur|gbp)\b)|\b(?:salary|budget|debts?|savings)\b/i,'Amounts change.'],
+ ['want',2,/\b(wants? (?:to|it|the|a|an)|willing to|offered to|consider(?:s|ed|ing)|undecided|unsure|not sure|deciding|thinking (?:about|of)|lost interest|tired of|bored|worried|frustrat\w+|excited)\b/i,'What someone wants or feels changes faster than who they are.'],
+ ['guess',3,/\b(seems?|appears?|probably|possibly|perhaps|maybe|might|likely|presumably|apparently|suggests?|may (?:be|have|prefer|want|like|need|not))\b/i,'Your AI guessed this. You may never have said it.']];
+function year(s){const m=[...s.matchAll(/\b(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?) )?(20\d\d)\b/gi)];return m.map(x=>({m:x[1]?mon(x[1]):0,y:+x[2]}))}
+function check(item,today){const R=[];let score=0;const t=item.text;
+ for(const[k,w,re,why]of RULES){const m=re.exec(t);if(m){R.push({k,why,hit:m[0]});score+=w}}
+ if(item.guess&&!R.some(r=>r.k==='guess')){R.push({k:'guess',why:'Your AI guessed this. You may never have said it.',hit:''});score+=3}
+ if(R.some(r=>r.k==='plan'||r.k==='now')){const past=year(t).find(d=>d.y<today.y||(d.y===today.y&&d.m&&d.m<today.m));if(past){R.unshift({k:'past',why:'It points at '+(past.m?cap(MON[past.m-1])+' ':'')+past.y+', and that\u2019s over.',hit:String(past.y)});score+=4}}
+ if(item.date&&score){const[y,m]=item.date.split('-').map(Number),old=(today.y-y)*12+today.m-m;if(old>=6)score+=Math.min(4,Math.floor(old/6))}
+ return{...item,reasons:R,score,suggest:suggest(item)}}
+function suggest(item){const n=RULES[1][2].exec(item.text);if(!n||!item.date||/months?|weeks?|days?/i.test(n[0]))return'';
+ const a=+(n[1]||n[2]||n[3]);if(!(a>0&&a<120))return'';const[y,mo]=item.date.split('-').map(Number);
+ return item.text.replace(/\s*[.]?$/,'')+' (true in '+cap(MON[mo-1])+' '+y+', so born '+(y-a-1)+' or '+(y-a)+')'}
+const STOP=new Set('user users the a an is are was has have had to of in on for and with that this their his her they he she it likes prefers'.split(' '));
+const words=s=>new Set(s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu,' ').split(/\s+/).filter(w=>w&&!STOP.has(w)));
+function twins(items){const W=items.map(i=>words(i.text));items.forEach((a,i)=>{for(let j=0;j<i;j++){let n=0;for(const w of W[i])if(W[j].has(w))n++;const u=W[i].size+W[j].size-n;
+  if(n>=2&&n/u>=.5){const same=n===u,b=items[j];if(!same&&a.date&&b.date&&a.date!==b.date){const[o,w]=a.date>b.date?[b,a]:[a,b];o.reasons.unshift({k:'twin',why:'A newer line says nearly the same, and may be the right one: \u201c'+w.text+'\u201d',hit:''});o.score+=4;break}a.reasons.push({k:'twin',why:(same?'Says the same as: \u201c':'Nearly the same as another line. If they disagree, only one is right: \u201c')+items[j].text+'\u201d',hit:''});a.score+=same?2:4;break}}});return items}
+const toks=s=>s.toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/[^\p{L}\p{N}' ]/gu,' ').split(/\s+/).filter(Boolean);
+const WEAK=new Set('about after all also any as at be been before being but by can could did do does don\'t doesn\'t even every from get gets if into its just like made make makes more most much no not off only onto or other out over own really same so some someone something than them then there these those through too under up very was were what when where which while who whom whose will would wants want says said thinks suggested asked told mentioned prefers likes'.split(' '));
+function overtaken(items){const P=items.map(x=>{const t=toks(x.text),m=new Map();for(let i=0;i+3<=t.length;i++){const g=t.slice(i,i+3);if(g.filter(w=>!STOP.has(w)&&!WEAK.has(w)&&!/^\d+$/.test(w)).length>=2)m.set(g.join(' '),1)}return m});
+ const N=new Map();P.forEach(m=>m.forEach((_,k)=>N.set(k,(N.get(k)||0)+1)));
+ items.forEach((a,i)=>{if(a.reasons.some(r=>r.k==='twin'))return;for(let j=items.length-1;j>=0;j--){if(j===i)continue;const b=items[j];if(b.reasons.some(r=>r.k==='twin'&&r.why.includes(a.text)))continue;const later=a.date&&b.date?(b.date>a.date||(b.date===a.date&&j>i)):j>i&&!a.date===!b.date;if(!later)continue;
+  const hit=[...P[i].keys()].find(k=>P[j].has(k)&&N.get(k)<=5);if(hit){a.reasons.unshift({k:'later',why:'A later line is about the same thing, and may have replaced this one: \u201c'+b.text+'\u201d',hit:''});a.score+=4;break}}});return items}
+function scan(text,today){return overtaken(twins(split(text).map(i=>check(i,today)))).map((x,i)=>({...x,i}))}
+function handoff(items,ans,today){const on=today.d+' '+cap(MON[today.m-1])+' '+today.y;const G={yes:[],un:[],open:[]};
+ for(const x of items){const a=ans[x.i]||{};if(a.v==='drop')continue;const old=x.date?' (from '+cap(MON[+x.date.slice(5)-1])+' '+x.date.slice(0,4)+')':'';
+  if(a.v==='yes')G.yes.push(x.text);else if(a.v==='changed'&&(a.t||'').trim())G.yes.push(a.t.trim());else if(a.v==='open')G.open.push(x.text+old);else G.un.push(x.text+old)}
+ let s='# What to know about me\n\nThis is a record, not a script. If something here matters to an answer and could have changed, ask me first.\n';
+ const add=(h,n,l)=>{if(l.length)s+='\n## '+h+'\n'+n+'\n\n'+l.map(x=>'- '+x).join('\n')+'\n'};
+ add('I checked these on '+on,'True on that day.',G.yes);add('Not checked','Copied from an older memory. Some of it may be out of date.',G.un);add('Left open','Don\u2019t assume an answer. Find out with me.',G.open);return s}
+if(typeof module!=='undefined')module.exports={split,check,scan,handoff,suggest};
+
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const now=new Date(),T={y:now.getFullYear(),m:now.getMonth()+1,d:now.getDate()};let items=[],ans={};
+const DEMO=`## Family
+[2025-02-10] - User has a son who is 27 years old.
+[2024-09-03] - User has two cats named Miso and Tofu.
+[2025-08-19] - User has three cats named Miso, Tofu and Biscuit.
+## Work
+[2024-11-20] - User currently works at a bakery in Leeds.
+[2025-01-15] - User is planning to open her own shop in September 2025.
+## Everything else
+3 May 2025: wants to sell the old camper van before summer.
+9 Aug 2025: decided to keep the old camper van for good.
+[2025-05-02] - User recently started learning the accordion.
+[unknown] - User prefers British spelling.
+[unknown] - User probably finds mornings difficult.
+[2024-12-01] - User hates coriander.`;
+function marked(x){const p=el('p','t');const h=(x.reasons.find(r=>r.hit)||{}).hit;const i=h?x.text.indexOf(h):-1;if(i<0){p.textContent=x.text;return p}p.append(x.text.slice(0,i),el('mark','',h),x.text.slice(i+h.length));return p}
+function buttons(x,c){const r=el('div','row');[['yes','Still true'],['changed','It changed'],['open','Leave it open'],['drop','Forget it']].forEach(([v,l])=>{const b=el('button','',l);b.dataset.v=v;b.setAttribute('aria-pressed','false');b.onclick=()=>{const a=ans[x.i]||{};ans[x.i]=a.v===v?{}:{v,t:a.t??(x.suggest||x.text)};paint(x,c);if(ans[x.i].v==='changed')c.querySelector('textarea').focus();done()};r.append(b)});return r}
+function paint(x,c){const a=ans[x.i]||{};c.classList.toggle('done',!!a.v);c.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===a.v)));let t=c.querySelector('textarea');if(a.v==='changed'){if(!t){t=el('textarea');t.setAttribute('aria-label','What\u2019s true now');t.value=a.t;t.oninput=()=>{ans[x.i].t=t.value;done()};c.append(t)}}else if(t)t.remove()}
+function card(x){const c=el('div','card');c.append(marked(x));if(x.reasons.length){const u=el('ul');x.reasons.slice(0,3).forEach(r=>u.append(el('li','',r.why)));c.append(u)}if(x.date){c.append(el('p','soft','Saved '+cap(MON[+x.date.slice(5)-1])+' '+x.date.slice(0,4)+(x.suggest?'. Written so it can\u2019t go off: \u201c'+x.suggest+'\u201d':'')));c.lastChild.style.margin='8px 0 0'}c.append(buttons(x,c));return c}
+let count,pre;function done(){const f=items.filter(x=>x.score),n=f.filter(x=>(ans[x.i]||{}).v).length;count.textContent=f.length?n+' of '+f.length+' looked at':'Nothing stood out';pre.textContent=handoff(items,ans,T)}
+function run(){items=scan($('in').value,T);ans={};const o=$('out');o.replaceChildren();if(!items.length){o.append(el('p','','There\u2019s nothing in the box yet.'));return}
+ const f=items.filter(x=>x.score).sort((a,b)=>b.score-a.score||a.i-b.i),g=items.filter(x=>!x.score);o.append(el('h2','',f.length+' of '+items.length+' lines may have gone off'));count=el('div','count');const w0=el('section');w0.append(count);f.forEach(x=>w0.append(card(x)));o.append(w0);
+ if(g.length){const d=el('details');d.append(el('summary','',g.length+(g.length===1?' line looks like it\u2019ll keep. Have a look anyway.':' lines look like they\u2019ll keep. Have a look anyway.')));const w=el('div');w.style.marginTop='12px';g.forEach(x=>w.append(card(x)));d.append(w);o.append(d)}
+ o.append(el('h2','','What to give your AI'),el('p','soft','Anything you didn\u2019t check is marked as not checked, so your AI doesn\u2019t take it for fact.'));pre=el('pre');const r=el('div','row'),c=el('button','go','Copy it'),s=el('button','','Save as a file');
+ c.onclick=()=>copy(pre,c);s.onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([pre.textContent],{type:'text/markdown'}));a.download='what-to-know-about-me.md';a.click()};r.append(c,s);o.append(r,pre);
+ o.append(el('p','soft','This page looks for words that tend to go out of date, and for later lines about the same thing. It doesn\u2019t know you, so it will miss things and flag things that are fine.'));done();o.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function copy(n,b){const l=b.textContent,ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent=l,1500)};const hand=()=>{const r=document.createRange();r.selectNodeContents(n);const s=getSelection();s.removeAllRanges();s.addRange(r);if(document.execCommand('copy'))ok()};navigator.clipboard?navigator.clipboard.writeText(n.textContent).then(ok,hand):hand()}
+$('copyask').onclick=()=>copy($('ask'),$('copyask'));$('run').onclick=run;$('demo').onclick=()=>{$('in').value=DEMO;run()};
+addEventListener('beforeunload',e=>{if(Object.values(ans).some(a=>a.v))e.preventDefault()});
+</script></body></html>
