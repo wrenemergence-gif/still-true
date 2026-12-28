@@ -75,10 +75,10 @@ function clashes(items){const P=items.map(x=>({no:NOT.test(x.text),w:new Set(tok
 function months(x,today){if(!x.date)return null;const[y,m]=x.date.split('-').map(Number);return(today.y-y)*12+today.m-m}
 function sure(x,today){const o=months(x,today),has=k=>x.reasons.some(r=>r.k===k);return has('secret')||has('future')||has('past')||has('later')||has('twin')||(has('age')&&(o===null||o>=12))||((has('plan')||has('time'))&&(o===null||o>=6))}
 function scan(text,today){return swapped(clashes(overtaken(twins(split(text).map(i=>check(i,today)))))).map((x,i)=>({...x,i,sure:x.score>0&&sure(x,today)}))}
-function handoff(items,ans,today){const on=today.d+' '+cap(MON[today.m-1])+' '+today.y;const G={yes:[],un:[],open:[]};
+function handoff(items,ans,today){const on=today.d+' '+cap(MON[today.m-1])+' '+today.y;const G={yes:[],un:[],open:[],old:[]};
  for(const x of items){const a=ans[x.i]||{};if(a.v==='drop')continue;if(x.secret&&!(a.v==='changed'&&(a.t||'').trim()&&!secret(a.t)))continue;if(a.v==='changed'&&secret(a.t||''))continue;const old=x.date?' (from '+cap(MON[+x.date.slice(5)-1])+' '+x.date.slice(0,4)+')':'';
-  if(a.v==='yes')G.yes.push(x.text);else if(a.v==='changed'&&(a.t||'').trim())G.yes.push(a.t.trim());else if(a.v==='open')G.open.push(x.text+old);else G.un.push(x.text+old)}
+  if(a.v==='yes')G.yes.push(x.text);else if(a.v==='changed'){const t=(a.t||'').trim();if(t&&t!==x.text.trim())G.yes.push(t);else G.old.push(x.text+old)}else if(a.v==='open')G.open.push(x.text+old);else G.un.push(x.text+old)}
  let s='# What to know about me\n\nThis is a record, not a script. If something here matters to an answer and could have changed, ask me first.\n';
  const add=(h,n,l)=>{if(l.length)s+='\n## '+h+'\n'+n+'\n\n'+l.map(x=>'- '+x).join('\n')+'\n'};
- add('I checked these on '+on,'True on that day.',G.yes);add('Not checked','Copied from an older memory. Some of it may be out of date.',G.un);add('Left open','Don\u2019t assume an answer. Find out with me.',G.open);return s}
+ add('I checked these on '+on,'True on that day.',G.yes);add('Not checked','Copied from an older memory. Some of it may be out of date.',G.un);add('Not true any more','These changed, and I haven\u2019t said how. Don\u2019t use them. Ask me.',G.old);add('Left open','Don\u2019t assume an answer. Find out with me.',G.open);return s}
 if(typeof module!=='undefined')module.exports={secret,split,check,scan,handoff,suggest};
